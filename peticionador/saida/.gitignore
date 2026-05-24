@@ -1,0 +1,5 @@
+# Peças geradas contêm dados de clientes — nunca commitar
+*.docx
+*.md
+*.pdf
+!.gitignore

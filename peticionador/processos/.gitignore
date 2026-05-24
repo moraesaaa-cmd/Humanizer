@@ -1,0 +1,6 @@
+# NUNCA commitar PDFs de processos (dados sigilosos de clientes)
+*.pdf
+*.PDF
+*.txt
+*.docx
+!.gitignore
