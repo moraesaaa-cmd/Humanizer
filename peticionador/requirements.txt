@@ -1,0 +1,14 @@
+# Dependências do Peticionador
+# Instalado automaticamente pelos scripts instalar_*.bat / instalar_*.sh
+
+# Automação de navegador
+playwright>=1.45.0
+
+# Leitura de PDF
+pypdf>=4.0.0
+
+# Geração de DOCX
+python-docx>=1.1.0
+
+# Chamadas à API do Claude (opcional - se usar API ao invés de Claude Code CLI)
+anthropic>=0.40.0
