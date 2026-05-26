@@ -80,11 +80,20 @@ chmod +x abrir.sh
 
 echo ""
 echo "============================================"
+echo "  Diagnostico final..."
+echo "============================================"
+python3 -m robo.diagnostico || true
+
+echo ""
+echo "============================================"
 echo "  INSTALACAO CONCLUIDA!"
 echo "============================================"
 echo ""
 echo "Para abrir o Peticionador:"
 echo "  ./abrir.sh"
+echo ""
+echo "Se algo der errado, rode:"
+echo "  python3 -m robo.diagnostico"
 echo ""
 echo "Antes de usar, coloque seus modelos em modelos/"
 echo "Veja exemplo em: modelos/_exemplo_replica.md"

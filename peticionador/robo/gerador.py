@@ -120,15 +120,22 @@ def gerar_via_claude_code(
         data=date.today().isoformat(),
     )
 
+    # Roda numa pasta temporária neutra para não herdar CLAUDE.md, hooks
+    # ou skills do ambiente do usuário — o subprocess só vê o nosso prompt.
+    # OAuth (plano Max) continua funcionando porque vem do keychain do SO.
+    import tempfile
+
     try:
-        resultado = subprocess.run(
-            [claude_bin, "--print", "--output-format", "text"],
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=600,
-            encoding="utf-8",
-        )
+        with tempfile.TemporaryDirectory(prefix="peticionador-claude-") as cwd_neutra:
+            resultado = subprocess.run(
+                [claude_bin, "--print", "--output-format", "text"],
+                input=prompt,
+                capture_output=True,
+                text=True,
+                timeout=600,
+                encoding="utf-8",
+                cwd=cwd_neutra,
+            )
     except subprocess.TimeoutExpired:
         return ResultadoGeracao(
             sucesso=False,
@@ -231,16 +238,30 @@ def gerar_manifestacao(
     saida_md = saida_dir / f"{nome_base}.md"
 
     if preferir == "claude-code":
-        resultado = gerar_via_claude_code(
+        # Faz fallback para API somente quando o CLI não está instalado
+        # (não no caso de o CLI ter rodado e falhado com erro de runtime).
+        if _detectar_claude_code() is None:
+            if os.environ.get("ANTHROPIC_API_KEY"):
+                print(
+                    "Claude Code CLI ausente — usando ANTHROPIC_API_KEY.",
+                    file=sys.stderr,
+                )
+                return gerar_via_api(
+                    modelo, conteudo_processo, tipo_peca, instrucoes_extras, saida_md
+                )
+            return ResultadoGeracao(
+                sucesso=False,
+                erro=(
+                    "Nenhuma forma de gerar disponível.\n"
+                    "Instale o Claude Code:\n"
+                    "  npm install -g @anthropic-ai/claude-code\n"
+                    "  claude login\n"
+                    "Ou configure ANTHROPIC_API_KEY no ambiente."
+                ),
+            )
+        return gerar_via_claude_code(
             modelo, conteudo_processo, tipo_peca, instrucoes_extras, saida_md
         )
-        if not resultado.sucesso and "não encontrado" in (resultado.erro or "").lower():
-            # Fallback para API se tiver
-            print("Claude Code não disponível, tentando API...", file=sys.stderr)
-            return gerar_via_api(
-                modelo, conteudo_processo, tipo_peca, instrucoes_extras, saida_md
-            )
-        return resultado
 
     return gerar_via_api(
         modelo, conteudo_processo, tipo_peca, instrucoes_extras, saida_md

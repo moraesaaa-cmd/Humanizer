@@ -6,20 +6,16 @@ Usa tkinter (já vem com Python) — não precisa instalar nada extra.
 from __future__ import annotations
 
 import queue
-import sys
 import threading
 from datetime import datetime
 from pathlib import Path
 from tkinter import (
     BOTH,
-    DISABLED,
     END,
     LEFT,
-    NORMAL,
     RIGHT,
     StringVar,
     Tk,
-    Toplevel,
     X,
     Y,
     filedialog,
@@ -230,7 +226,7 @@ class App:
 
         if not resultado.sucesso:
             self._log(f"❌ ERRO: {resultado.erro}")
-            messagebox.showerror("Falha", resultado.erro or "Erro desconhecido")
+            self._alerta_erro("Falha", resultado.erro or "Erro desconhecido")
             return
 
         self._log(f"✓ Markdown gerado: {resultado.caminho_markdown}")
@@ -240,10 +236,9 @@ class App:
         md_para_docx(resultado.caminho_markdown, docx_path, titulo=tipo.upper())
         self._log(f"✓ DOCX gerado: {docx_path}")
 
-        messagebox.showinfo(
+        self._alerta_info(
             "Pronto!",
-            f"Peça gerada em:\n{docx_path}\n\n"
-            "REVISE antes de protocolar.",
+            f"Peça gerada em:\n{docx_path}\n\nREVISE antes de protocolar.",
         )
 
     # ---------- aba 2: PJe ----------
@@ -336,7 +331,7 @@ class App:
             pendentes = robo.listar_pendentes(max_processos=max_p)
             if not pendentes:
                 self._log("Nenhum processo pendente encontrado.")
-                messagebox.showinfo("Vazio", "Nenhum processo pendente.")
+                self._alerta_info("Vazio", "Nenhum processo pendente.")
                 return
 
             for i, processo in enumerate(pendentes, 1):
@@ -377,7 +372,8 @@ class App:
                         "'Assinar e Protocolar' manualmente. Quando terminar, "
                         "feche a aba para continuar."
                     )
-                    messagebox.showinfo(
+                    # Bloqueia até o advogado confirmar que protocolou.
+                    self._confirmar_e_esperar(
                         f"Processo {processo.numero}",
                         "Peça anexada. Revise no navegador e ASSINE manualmente.\n\n"
                         "Clique OK aqui depois de protocolar para ir ao próximo.",
@@ -481,7 +477,7 @@ class App:
 
                 if robo.abrir_peticionamento(processo):
                     robo.anexar_e_preencher(docx_path, tipo_evento=tipo)
-                    messagebox.showinfo(
+                    self._confirmar_e_esperar(
                         f"{processo.numero}",
                         "Peça anexada. Revise e assine no navegador.",
                     )
@@ -491,13 +487,37 @@ class App:
     def _log(self, msg: str):
         self.log_queue.put(msg)
 
+    # Diálogos de fora da main thread devem ser agendados via `after()`, porque
+    # tkinter não é thread-safe.
+    def _alerta_info(self, titulo: str, msg: str):
+        self.root.after(0, lambda: messagebox.showinfo(titulo, msg))
+
+    def _alerta_erro(self, titulo: str, msg: str):
+        self.root.after(0, lambda: messagebox.showerror(titulo, msg))
+
+    def _alerta_aviso(self, titulo: str, msg: str):
+        self.root.after(0, lambda: messagebox.showwarning(titulo, msg))
+
+    def _confirmar_e_esperar(self, titulo: str, msg: str) -> None:
+        """Mostra info da worker thread e bloqueia até o usuário fechar."""
+        evento = threading.Event()
+
+        def mostrar():
+            messagebox.showinfo(titulo, msg)
+            evento.set()
+
+        self.root.after(0, mostrar)
+        evento.wait()
+
     def _processar_log_queue(self):
         try:
             while True:
                 msg = self.log_queue.get_nowait()
                 hora = datetime.now().strftime("%H:%M:%S")
                 self.log_text.insert("", END, values=(hora, msg))
-                self.log_text.see(self.log_text.get_children()[-1])
+                children = self.log_text.get_children()
+                if children:
+                    self.log_text.see(children[-1])
         except queue.Empty:
             pass
         self.root.after(100, self._processar_log_queue)
@@ -511,9 +531,10 @@ class App:
             try:
                 fn()
             except Exception as exc:
-                self._log(f"❌ Erro: {exc}")
                 import traceback
+                self._log(f"❌ Erro: {exc}")
                 self._log(traceback.format_exc())
+                self._alerta_erro("Erro inesperado", f"{type(exc).__name__}: {exc}")
 
         self._worker_thread = threading.Thread(target=alvo, daemon=True)
         self._worker_thread.start()

@@ -19,9 +19,9 @@ Tribunais que usam PJe (testar e ajustar conforme necessário):
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 from playwright.sync_api import (
     Browser,
@@ -79,7 +79,7 @@ class PJeRobot:
 
     # ---------- ciclo de vida ----------
 
-    def __enter__(self) -> "PJeRobot":
+    def __enter__(self) -> PJeRobot:
         self.iniciar()
         return self
 

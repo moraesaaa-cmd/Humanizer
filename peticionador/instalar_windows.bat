@@ -86,12 +86,21 @@ set "ATALHO=%USERPROFILE%\Desktop\Peticionador.bat"
 
 echo.
 echo ============================================
+echo   Rodando diagnostico final...
+echo ============================================
+python -m robo.diagnostico
+
+echo.
+echo ============================================
 echo   INSTALACAO CONCLUIDA!
 echo ============================================
 echo.
 echo Para usar:
 echo   - Duplo-clique em "Peticionador" na sua area de trabalho
 echo   - OU rode este arquivo: abrir.bat
+echo.
+echo Se algo der errado, rode:
+echo   python -m robo.diagnostico
 echo.
 echo Antes de usar, COLOQUE SEUS MODELOS na pasta "modelos\"
 echo Modelos devem ser arquivos .md ^(markdown^)

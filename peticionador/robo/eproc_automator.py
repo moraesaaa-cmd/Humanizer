@@ -11,16 +11,15 @@ O eproc é mais simples que o PJe:
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 from playwright.sync_api import (
     Browser,
     BrowserContext,
     Page,
     Playwright,
-    TimeoutError as PWTimeout,
     sync_playwright,
 )
 
@@ -50,7 +49,7 @@ class EprocRobot:
         self._context: BrowserContext | None = None
         self._page: Page | None = None
 
-    def __enter__(self) -> "EprocRobot":
+    def __enter__(self) -> EprocRobot:
         self.iniciar()
         return self
 
