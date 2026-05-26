@@ -26,7 +26,18 @@ def _aplicar_estilo_base(doc: Document) -> None:
 
 
 def _remover_cabecalho_revisao(linhas: list[str]) -> list[str]:
-    """Remove bloco de revisão (PROCESSO/VARA/TIPO/PRAZO/GERADO POR/PONTOS DE REVISÃO)."""
+    """Remove bloco de revisão (PROCESSO/VARA/TIPO/PRAZO/GERADO POR/PONTOS DE REVISÃO).
+
+    O cabeçalho pode aparecer em dois formatos:
+    1. Linhas literais começando com a chave: "PROCESSO: 123..."
+    2. Linhas em markdown: "**PROCESSO:** 123..."
+
+    PONTOS DE REVISÃO é um campo multi-linha; suas continuações começam com
+    "- " (bullet), espaço (indentação), ou estão em linhas adjacentes.
+
+    O fim do cabeçalho é detectado por: separador `---`, linha começando com
+    `#` (título markdown), ou qualquer linha que não pareça continuação.
+    """
     chaves = (
         "PROCESSO:",
         "VARA:",
@@ -35,20 +46,40 @@ def _remover_cabecalho_revisao(linhas: list[str]) -> list[str]:
         "GERADO POR:",
         "PONTOS DE REVISÃO:",
     )
+
+    def eh_chave(linha: str) -> bool:
+        s = linha.lstrip("*_# ").strip()
+        return any(s.startswith(k) for k in chaves)
+
     fim_cabecalho = 0
     em_pontos_revisao = False
 
-    for i, linha in enumerate(linhas[:50]):
+    for i, linha in enumerate(linhas[:60]):
         stripped = linha.strip()
-        if any(stripped.startswith(k) for k in chaves):
+
+        if eh_chave(linha):
             fim_cabecalho = i + 1
-            em_pontos_revisao = stripped.startswith("PONTOS DE REVISÃO:")
-        elif em_pontos_revisao and stripped and not stripped.startswith("---"):
-            # continuação dos pontos de revisão
-            fim_cabecalho = i + 1
-        elif stripped.startswith("---"):
+            em_pontos_revisao = "PONTOS DE REVISÃO" in stripped.upper()
+            continue
+
+        if stripped.startswith("---"):
             fim_cabecalho = i + 1
             break
+
+        # Linha em branco: pode estar entre campos do cabeçalho — não fecha.
+        if not stripped:
+            continue
+
+        # Continuação de PONTOS DE REVISÃO: bullet ou indentação.
+        if em_pontos_revisao and (
+            linha.startswith(" ") or linha.startswith("\t")
+            or stripped.startswith("- ") or stripped.startswith("* ")
+        ):
+            fim_cabecalho = i + 1
+            continue
+
+        # Qualquer outra coisa: fim do cabeçalho (não consome a linha).
+        break
 
     if fim_cabecalho == 0:
         return linhas

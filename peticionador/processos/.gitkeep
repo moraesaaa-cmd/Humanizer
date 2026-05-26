@@ -1,0 +1,2 @@
+# Esta pasta guarda os PDFs dos processos (dados sensíveis de clientes).
+# Conteúdo é ignorado pelo git (.gitignore raiz).

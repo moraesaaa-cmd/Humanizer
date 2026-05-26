@@ -53,9 +53,27 @@ class App:
 
         self.log_queue: queue.Queue[str] = queue.Queue()
         self._worker_thread: threading.Thread | None = None
+        self._after_id: str | None = None
+        self._destruido = False
+
+        # Garante que o polling do log_queue para quando a janela fecha,
+        # evitando "invalid command name" no after() pós-destroy.
+        root.protocol("WM_DELETE_WINDOW", self._fechar)
 
         self._montar_ui()
         self._processar_log_queue()
+
+    def _fechar(self):
+        self._destruido = True
+        if self._after_id is not None:
+            try:
+                self.root.after_cancel(self._after_id)
+            except Exception:
+                pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
 
     def _montar_ui(self):
         notebook = ttk.Notebook(self.root)
@@ -510,6 +528,8 @@ class App:
         evento.wait()
 
     def _processar_log_queue(self):
+        if self._destruido:
+            return
         try:
             while True:
                 msg = self.log_queue.get_nowait()
@@ -520,7 +540,14 @@ class App:
                     self.log_text.see(children[-1])
         except queue.Empty:
             pass
-        self.root.after(100, self._processar_log_queue)
+        except Exception:
+            # widget destruído entre o início do método e agora — desiste em silêncio.
+            self._destruido = True
+            return
+        try:
+            self._after_id = self.root.after(100, self._processar_log_queue)
+        except Exception:
+            self._destruido = True
 
     def _rodar_em_thread(self, fn):
         if self._worker_thread and self._worker_thread.is_alive():

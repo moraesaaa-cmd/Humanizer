@@ -1,0 +1,35 @@
+# Dados sensíveis de clientes — NUNCA commitar
+processos/*.pdf
+processos/*.PDF
+saida/*.docx
+saida/*.DOCX
+saida/*.md
+
+# Perfil persistente do Chrome (login com certificado)
+.perfil-chrome/
+
+# Caches
+__pycache__/
+*.pyc
+.ruff_cache/
+.mypy_cache/
+
+# Ambientes virtuais
+venv/
+.venv/
+env/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Atalhos gerados pelo instalador
+abrir.sh
+abrir.bat
+
+# Manter o modelo exemplo
+!modelos/_exemplo_replica.md
